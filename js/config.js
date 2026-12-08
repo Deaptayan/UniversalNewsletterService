@@ -1,7 +1,11 @@
 // Public identifiers only. Cognito's app client has no client secret.
+const currentLocation = globalThis.location || new URL("http://localhost:8000/");
+const isLocalDevelopment = ["localhost", "127.0.0.1"].includes(currentLocation.hostname);
+const appBaseUrl = isLocalDevelopment ? `${currentLocation.origin}/` : "https://deaptayan.github.io/UniversalNewsletterService/";
+
 export const config = Object.freeze({
   mode: "aws", // "demo" | "aws"
-  environment: "development",
+  environment: isLocalDevelopment ? "development" : "production",
   apiBaseUrl: "https://xhalo8hh53.execute-api.ap-south-1.amazonaws.com",
   awsRegion: "ap-south-1",
   cognitoUserPoolId: "ap-south-1_topLFvHlN",
@@ -11,8 +15,8 @@ export const config = Object.freeze({
   cognitoTokenUrl: "https://ap-south-1toplfvhlN.auth.ap-south-1.amazoncognito.com/oauth2/token",
   cognitoLogoutUrl: "https://ap-south-1toplfvhlN.auth.ap-south-1.amazoncognito.com/logout",
   cognitoIssuer: "https://cognito-idp.ap-south-1.amazonaws.com/ap-south-1_topLFvHlN",
-  callbackUrl: "http://localhost:8000/",
-  signOutUrl: "http://localhost:8000/",
+  callbackUrl: appBaseUrl,
+  signOutUrl: appBaseUrl,
   oauthScopes: "openid email phone profile",
 });
 

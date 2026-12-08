@@ -1,5 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { buildAuthorizationUrl, getAccessToken, handleOAuthCallback, pkceChallenge } from "../js/auth.js";
 import { getCompanyProfile, getConfirmationLabel, getSubscribers, toCampaignPayload, toProjectPayload, toSubscriberPayload } from "../js/services/api.js";
 
@@ -22,6 +25,29 @@ test("Managed Login URL uses code flow, configured callback, and state", () => {
   assert.equal(url.searchParams.get("code_challenge_method"), "S256");
   assert.equal(url.searchParams.get("scope"), "openid email phone profile");
   assert.equal(url.searchParams.has("client_secret"), false);
+});
+
+test("production Cognito redirects use the GitHub Pages repository path", () => {
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+  const output = execFileSync(process.execPath, ["--input-type=module", "--eval", `globalThis.location = new URL("https://deaptayan.github.io/UniversalNewsletterService/"); const { config } = await import("./js/config.js"); console.log(JSON.stringify({ environment: config.environment, callbackUrl: config.callbackUrl, signOutUrl: config.signOutUrl }));`], { cwd: root, encoding: "utf8" });
+  assert.deepEqual(JSON.parse(output), {
+    environment: "production",
+    callbackUrl: "https://deaptayan.github.io/UniversalNewsletterService/",
+    signOutUrl: "https://deaptayan.github.io/UniversalNewsletterService/",
+  });
+});
+
+test("local development redirects stay at the local site root", () => {
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+  for (const host of ["http://localhost:8000/dashboard.html", "http://127.0.0.1:8000/subscribers.html"]) {
+    const origin = new URL(host).origin;
+    const output = execFileSync(process.execPath, ["--input-type=module", "--eval", `globalThis.location = new URL(${JSON.stringify(host)}); const { config } = await import("./js/config.js"); console.log(JSON.stringify({ environment: config.environment, callbackUrl: config.callbackUrl, signOutUrl: config.signOutUrl }));`], { cwd: root, encoding: "utf8" });
+    assert.deepEqual(JSON.parse(output), {
+      environment: "development",
+      callbackUrl: `${origin}/`,
+      signOutUrl: `${origin}/`,
+    });
+  }
 });
 
 test("API auth exposes the access token, never the ID token", async () => {
